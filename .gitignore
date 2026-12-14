@@ -19,6 +19,8 @@
 !chetUITests/
 !docs/
 !scripts/
+!.github/
+!.github/workflows/
 
 # --- 3. Committable files (un-ignore list; add "!<path>" here in the same commit) ---
 # Anchored to the repo root so nested dotfiles (e.g. .codegraph/.gitignore) stay ignored.
@@ -52,6 +54,8 @@
 !scripts/ui_id_audit.py
 !scripts/ui_selectors.py
 !scripts/uitest.sh
+!/.github/workflows/release.yml
+!/.github/release-notes.md
 
 # --- 4. Explicit re-ignores inside committable trees ---
 ChetCore/.build/

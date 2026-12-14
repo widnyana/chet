@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build and publish the arm64 app
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install the project tools
+        uses: jdx/mise-action@v2
+
+      - name: Show the toolchain
+        run: |
+          xcodebuild -version
+          xcodegen --version
+          mise --version
+
+      - name: Resolve the version
+        id: version
+        run: |
+          set -euo pipefail
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Chet/Info.plist)
+          build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' Chet/Info.plist)
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            tag="${GITHUB_REF_NAME}"
+            expected="v${version}"
+            if [ "${tag}" != "${expected}" ]; then
+              printf 'Tag %s does not match %s from Chet/Info.plist.\n' "${tag}" "${expected}" >&2
+              exit 1
+            fi
+          else
+            tag="v${version}"
+          fi
+          printf 'version=%s\n' "${version}" >> "${GITHUB_OUTPUT}"
+          printf 'build=%s\n' "${build}" >> "${GITHUB_OUTPUT}"
+          printf 'tag=%s\n' "${tag}" >> "${GITHUB_OUTPUT}"
+
+      - name: Build the release app and the disk image
+        env:
+          CHET_NO_BUMP: "1"
+        run: mise run dmg
+
+      - name: Verify the architecture
+        run: |
+          set -euo pipefail
+          app=".build/xc/Build/Products/Release/chet.app"
+          test "$(lipo -archs "${app}/Contents/MacOS/chet")" = arm64
+          test "$(lipo -archs "${app}/Contents/MacOS/chet-helper")" = arm64
+
+      - name: Package the assets
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          app=".build/xc/Build/Products/Release/chet.app"
+          mv dist/chet.dmg "dist/Chet-${VERSION}.dmg"
+          ditto -c -k --keepParent "${app}" "dist/Chet-${VERSION}.zip"
+          ls -l dist
+
+      - name: Render the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/release"
+          sed "s/__VERSION__/${VERSION}/g" .github/release-notes.md > "${RUNNER_TEMP}/release/notes.md"
+
+      - name: Upload to the release page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          set -euo pipefail
+          assets=("dist/Chet-${VERSION}.dmg" "dist/Chet-${VERSION}.zip")
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${assets[@]}" --clobber
+          else
+            gh release create "${TAG}" "${assets[@]}" \
+              --title "Chet ${VERSION}" \
+              --notes-file "${RUNNER_TEMP}/release/notes.md"
+          fi
+          gh release view "${TAG}" --json tagName,isDraft,assets
