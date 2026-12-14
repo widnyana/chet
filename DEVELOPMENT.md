@@ -201,7 +201,13 @@ and never touches the signed-in session; the account must exist and have logged 
 read-only image holding `chet.app` and an `Applications` symlink; the mount carries no custom
 volume icon.
 
-Releases are built on this laptop, not in CI. `mise run publish` bumps `CFBundleVersion`,
+Releases are built by GitHub Actions. Pushing a tag `v<version>` runs
+`.github/workflows/release.yml` on `macos-26`, which is arm64 and ships Xcode 26. The workflow
+checks that the tag matches `CFBundleShortVersionString`, builds with `CHET_NO_BUMP=1 mise run
+dmg`, checks that both binaries are arm64, and publishes `Chet-<version>.dmg` and
+`Chet-<version>.zip` with the notes from `.github/release-notes.md`. `workflow_dispatch` on
+`main` publishes the version in `Chet/Info.plist` the same way. The job writes releases through
+the repository's default `GITHUB_TOKEN` with `contents: write`. `mise run publish` bumps `CFBundleVersion`,
 commits `Chet/Info.plist`, then builds with `CHET_NO_BUMP=1 mise run dmg` so the artifact carries
 the committed number; `--clean` removes the build output first. It tags `v<version>` from
 `CFBundleShortVersionString`, pushes the branch and the annotated tag, and runs

@@ -30,35 +30,37 @@ how much space came back.
 
 ## Install
 
-Chet runs on Apple Silicon Macs with macOS 26 or newer. With neither the repository nor mise,
-download the installer and run it:
+Chet runs on Apple Silicon Macs with macOS 26 or newer.
+
+1. Download `Chet-x.y.z.dmg` from the [latest release](https://github.com/widnyana/chet/releases/latest).
+2. Open it and drag Chet into Applications.
+3. Open Chet from Applications.
+
+If macOS says it can't verify Chet, click Done, then open System Settings › Privacy & Security,
+scroll down, and click Open Anyway next to the Chet message. Chet is not notarized yet, so this
+is needed once.
+
+Chet does not check for updates by itself. Download the newest disk image from the latest release
+and replace the app in Applications.
+
+Full Disk Access is optional. Without it macOS hides caches, Mail downloads, and browser data,
+and a scan finds less. [First launch](#first-launch) has the steps.
+
+### From the terminal
+
+The installer script needs bash, curl, and the macOS tools; it needs no mise and no Xcode. It
+finds the latest GitHub release, downloads the app asset, copies Chet to `/Applications`, and
+clears quarantine. `--user` installs into `~/Applications` instead, and `--target <dir>` installs
+into a folder you name. With no release published it says so and installs nothing. When
+`/Applications` is not writable, the installer stops and prints the one `sudo` command to run;
+it never asks for your password itself.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/widnyana/chet/main/scripts/install-chet.sh -o /tmp/install-chet.sh
 bash /tmp/install-chet.sh
 ```
 
-The installer needs bash, curl, and the macOS tools; it needs no mise and no Xcode. It finds
-the latest GitHub release, downloads the app asset, copies Chet to `/Applications`, and clears
-quarantine. `--user` installs into `~/Applications` instead, and `--target <dir>` installs into
-a folder you name. With no release published it says so and installs nothing. When
-`/Applications` is not writable, the installer stops and prints the one `sudo` command to run;
-it never asks for your password itself.
-
-From a checkout, run the script directly (no mise needed):
-
-```sh
-bash scripts/install-chet.sh
-```
-
-With mise installed, command below does the same.
-
-```sh
-mise run install-chet
-```
-
-Chet is not notarized. On another Mac, macOS blocks the first launch: right-click the app and
-choose Open.
+From a checkout, run the script directly, or use `mise run install-chet`.
 
 ## First launch
 
